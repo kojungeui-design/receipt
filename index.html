@@ -17,7 +17,7 @@ h1{font-size:24px;margin:4px 0 20px}button,.btn{display:block;width:100%;border:
 <li><b>열쇠 만들기</b> 누르기<br><b>Only select repositories</b> → <b>receipt-inbox</b> 선택<br>맨 아래 <b>Generate token</b> 누르기
 <a class="btn go" target="_blank" rel="noopener noreferrer" href="https://github.com/settings/personal-access-tokens/new?name=receipt-phone&description=receipt+upload&target_name=kojungeui-design&expires_in=365&contents=write">열쇠 만들기</a></li>
 <li>나온 글자를 복사해 여기에 붙여넣기<input id="key" type="password" autocomplete="off" placeholder="github_pat_" aria-label="연결 열쇠"></li></ol>
-<button class="go" id="save">연결하기</button><p id="msg" role="alert"></p><p class="hint">열쇠는 이 휴대폰에만 저장. 다른 사람에게 보내지 마세요.</p></main>
+<button class="go" id="save">연결하기</button><p id="msg" role="alert"></p><p class="hint">열쇠는 이 휴대폰에만 저장. 다른 사람과 공유 금지</p></main>
 <input id="cam" type="file" accept="image/*" capture="environment" hidden><input id="alb" type="file" accept="image/*" multiple hidden>
 <script>
 const $=i=>document.getElementById(i),R='https://api.github.com/repos/kojungeui-design/receipt-inbox',K='receipt-key';let q=Promise.resolve(),n=0;
