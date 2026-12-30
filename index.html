@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="영수증"><meta name="theme-color" content="#1c3163">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>영수증 찍기</title>
+<style>
+*{box-sizing:border-box;word-break:keep-all}body{margin:0;background:#f4f6fb;color:#16203a;font:18px/1.5 system-ui,-apple-system,"Malgun Gothic",sans-serif;padding:24px 20px calc(24px + env(safe-area-inset-bottom));max-width:520px;margin:auto}
+h1{font-size:24px;margin:4px 0 20px}button,.btn{display:block;width:100%;border:0;border-radius:16px;font:inherit;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+#shot{background:#1c4fa3;color:#fff;font-size:28px;padding:64px 0}#shot:active{background:#163f83}#pick{background:#fff;color:#1c4fa3;border:2px solid #c5d2ea;padding:16px 0;margin-top:14px}
+.row{display:flex;gap:14px;align-items:center;background:#fff;border-radius:14px;padding:12px;margin-top:12px}.row img{width:56px;height:56px;object-fit:cover;border-radius:8px;background:#dde3ee}.row b{display:block}.ok b{color:#0b7a4b}.bad b{color:#b3261e}.row button{width:auto;padding:10px 16px;background:#b3261e;color:#fff;margin-left:auto;border-radius:10px;flex:none}
+.hint{color:#55607a;font-size:16px;margin:18px 0 0}ol{padding-left:24px}li{margin-bottom:18px}.go{background:#1c4fa3;color:#fff;padding:14px;margin-top:8px}input[type=password]{width:100%;font:inherit;padding:14px;border:2px solid #c5d2ea;border-radius:12px;margin-top:8px}#msg{color:#b3261e;font-weight:700}
+#off{background:none;color:#55607a;font-weight:400;font-size:15px;text-decoration:underline;margin-top:36px}[hidden]{display:none!important}
+</style></head><body>
+<main id="main" hidden><h1>영수증 찍기</h1><button id="shot">영수증 찍기</button><button id="pick">앨범에서 고르기</button>
+<p class="hint">카드번호가 보이면 손으로 가리고 찍어 주세요.</p><div id="list" aria-live="polite"></div><button id="off">이 휴대폰 연결 끊기</button></main>
+<main id="setup" hidden><h1>처음 한 번만 연결</h1><ol>
+<li>아래를 눌러 연결 열쇠를 만듭니다. <b>Repository access</b>에서 <b>Only select repositories</b>를 누르고 <b>receipt-inbox</b>를 고른 뒤, 맨 아래 <b>Generate token</b>을 누릅니다.
+<a class="btn go" target="_blank" rel="noopener noreferrer" href="https://github.com/settings/personal-access-tokens/new?name=receipt-phone&description=receipt+upload&target_name=kojungeui-design&expires_in=365&contents=write">열쇠 만들기</a></li>
+<li>나온 글자를 복사해 여기에 붙여 넣습니다.<input id="key" type="password" autocomplete="off" placeholder="github_pat_" aria-label="연결 열쇠"></li></ol>
+<button class="go" id="save">연결하기</button><p id="msg" role="alert"></p><p class="hint">열쇠는 이 휴대폰에만 저장되고 사진 올리기에만 씁니다. 다른 사람에게 보내지 마세요.</p></main>
+<input id="cam" type="file" accept="image/*" capture="environment" hidden><input id="alb" type="file" accept="image/*" multiple hidden>
+<script>
+const $=i=>document.getElementById(i),R='https://api.github.com/repos/kojungeui-design/receipt-inbox',K='receipt-key';let q=Promise.resolve(),n=0;
+const show=()=>{const k=localStorage.getItem(K);$('main').hidden=!k;$('setup').hidden=!!k};
+const call=(u,o={},k=localStorage.getItem(K))=>fetch(R+u,{cache:'no-store',...o,headers:{Authorization:'Bearer '+k,Accept:'application/vnd.github+json'}});
+$('save').onclick=async()=>{const k=$('key').value.trim();$('msg').textContent='';if(!/^github_pat_\w+$/.test(k))return $('msg').textContent='github_pat_로 시작하는 글자를 모두 붙여 넣어 주세요.';
+ $('save').disabled=true;try{const r=await call('',{},k),j=r.ok?await r.json():{};if(!r.ok)$('msg').textContent='열쇠가 맞지 않습니다. receipt-inbox를 골랐는지 확인해 주세요.';else if(!j.private)$('msg').textContent='사진함이 공개 상태라 연결하지 않았습니다.';else{localStorage.setItem(K,k);$('key').value='';show()}}catch{$('msg').textContent='인터넷 연결을 확인해 주세요.'}$('save').disabled=false};
+$('off').onclick=()=>{if(confirm('이 휴대폰의 연결을 끊을까요? 다시 쓰려면 새 열쇠가 필요합니다.')){localStorage.removeItem(K);show()}};
+$('shot').onclick=()=>$('cam').click();$('pick').onclick=()=>$('alb').click();
+for(const i of['cam','alb'])$(i).onchange=e=>{[...e.target.files].forEach(add);e.target.value=''};
+// JPG로 바꿔 올린다: 아이폰 HEIC도 읽히고, 사진에 든 위치 정보가 빠진다
+async function jpg(f){const u=URL.createObjectURL(f);try{const m=new Image();m.src=u;await m.decode();const s=Math.min(1,2400/Math.max(m.naturalWidth,m.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(m.naturalWidth*s);c.height=Math.round(m.naturalHeight*s);c.getContext('2d').drawImage(m,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.88)}finally{URL.revokeObjectURL(u)}}
+function add(f){const d=new Date(),p=x=>String(x).padStart(2,'0'),name=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_${++n}${Math.random().toString(36).slice(2,6)}.jpg`;
+ const e=document.createElement('div');e.className='row';e.innerHTML='<img alt=""><div><b>올리는 중</b><span></span></div>';$('list').prepend(e);const T=(c,b,s='')=>{e.className='row '+c;e.querySelector('b').textContent=b;e.querySelector('span').textContent=s};let data;
+ const run=()=>q=q.then(async()=>{e.querySelector('button')?.remove();T('','올리는 중');try{if(!data){try{data=await jpg(f)}catch{return T('bad','읽을 수 없는 사진입니다','다시 찍어 주세요')}e.querySelector('img').src=data}
+  const r=await call('/contents/inbox/'+name,{method:'PUT',body:JSON.stringify({message:'영수증 사진',content:data.split(',')[1]})});
+  if(r.ok||r.status==422)return T('ok','올렸습니다',`${p(d.getHours())}:${p(d.getMinutes())}`);throw r.status}
+  catch(x){T('bad','올리지 못했습니다',x==401||x==403||x==404?'연결을 끊고 다시 연결해 주세요':'인터넷을 확인해 주세요');const b=document.createElement('button');b.textContent='다시';b.onclick=run;e.append(b)}});run()}
+addEventListener('beforeunload',e=>{if([...document.querySelectorAll('.row b')].some(b=>b.textContent=='올리는 중'))e.preventDefault()});
+show();
+</script></body></html>
